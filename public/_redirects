@@ -1,0 +1,4 @@
+# Netlify SPA fallback — evita 404 ao recarregar rotas internas do React Router
+# (ex: /leads, /estudio, /suprimentos, /configuracoes).
+# Vite copia tudo que está em /public para a raiz do build (/dist).
+/*  /index.html  200
