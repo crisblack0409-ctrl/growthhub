@@ -2,6 +2,7 @@ import { Outlet } from "react-router-dom";
 import { Sidebar } from "./Sidebar";
 import { Header } from "./Header";
 import { Toaster } from "sonner";
+import { PWAInstallButton } from "@/components/PWAInstallButton";
 
 /**
  * Shell principal da aplicação autenticada.
@@ -32,6 +33,8 @@ export function DashboardLayout() {
           },
         }}
       />
+
+      <PWAInstallButton />
     </div>
   );
 }

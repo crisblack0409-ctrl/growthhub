@@ -1,9 +1,9 @@
+import { lazy, Suspense } from "react";
 import { BrowserRouter, Routes, Route } from "react-router-dom";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { Loader2 } from "lucide-react";
 import { DashboardLayout } from "@/layouts/DashboardLayout";
 import { DashboardHome } from "@/modules/dashboard/DashboardHome";
-import { CanvasStudio } from "@/modules/customizer/CanvasStudio";
 import { LeadsPipeline } from "@/modules/leads/LeadsPipeline";
 import { ResourcesCenter } from "@/modules/resources/ResourcesCenter";
 import { SupplyMarketplace } from "@/modules/marketplace/SupplyMarketplace";
@@ -13,7 +13,22 @@ import { AuthScreen } from "@/modules/auth/AuthScreen";
 import { CreateTenantScreen } from "@/modules/auth/CreateTenantScreen";
 import { isSupabaseConfigured } from "@/lib/supabase";
 
+// Lazy: three.js/@react-three só entram no bundle quando o usuário
+// realmente abre o Estúdio 3D, evitando pesar o carregamento inicial do app.
+const ProductStudio3D = lazy(() =>
+  import("@/modules/customizer/ProductStudio3D").then((m) => ({ default: m.ProductStudio3D }))
+);
+
 const queryClient = new QueryClient();
+
+function StudioFallback() {
+  return (
+    <div className="flex h-[440px] items-center justify-center gap-2 rounded-2xl border border-border bg-surface text-text-muted">
+      <Loader2 className="h-5 w-5 animate-spin text-primary" />
+      Carregando Estúdio 3D...
+    </div>
+  );
+}
 
 /**
  * Portão de autenticação: decide entre tela de login, tela de criar
@@ -51,7 +66,14 @@ export default function App() {
               <Route element={<DashboardLayout />}>
                 <Route path="/" element={<DashboardHome />} />
                 <Route path="/leads" element={<LeadsPipeline />} />
-                <Route path="/estudio" element={<CanvasStudio />} />
+                <Route
+                  path="/estudio"
+                  element={
+                    <Suspense fallback={<StudioFallback />}>
+                      <ProductStudio3D />
+                    </Suspense>
+                  }
+                />
                 <Route path="/recursos" element={<ResourcesCenter />} />
                 <Route path="/suprimentos" element={<SupplyMarketplace />} />
                 <Route path="/configuracoes" element={<BillingSettings />} />

@@ -9,9 +9,21 @@ interface AuthContextValue {
   /** true quando o JWT já carrega o claim `tenant_id` (setado pelo Auth Hook). */
   hasTenant: boolean;
   signInWithPassword: (email: string, password: string) => Promise<{ error: string | null }>;
-  signUp: (email: string, password: string) => Promise<{ error: string | null }>;
+  signUp: (
+    email: string,
+    password: string,
+    metadata?: SignUpMetadata
+  ) => Promise<{ error: string | null }>;
   signOut: () => Promise<void>;
   createTenant: (name: string) => Promise<{ error: string | null }>;
+  resetPassword: (email: string) => Promise<{ error: string | null }>;
+}
+
+/** Dados humanizados de cadastro, salvos como `user_metadata` no Supabase Auth. */
+export interface SignUpMetadata {
+  fullName?: string;
+  whatsapp?: string;
+  businessProfile?: string;
 }
 
 const AuthContext = createContext<AuthContextValue | undefined>(undefined);
@@ -53,14 +65,32 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return { error: error?.message ?? null };
   };
 
-  const signUp: AuthContextValue["signUp"] = async (email, password) => {
+  const signUp: AuthContextValue["signUp"] = async (email, password, metadata) => {
     if (!supabase) return { error: "Supabase não configurado." };
-    const { error } = await supabase.auth.signUp({ email, password });
+    const { error } = await supabase.auth.signUp({
+      email,
+      password,
+      options: {
+        data: {
+          full_name: metadata?.fullName,
+          whatsapp: metadata?.whatsapp,
+          business_profile: metadata?.businessProfile,
+        },
+      },
+    });
     return { error: error?.message ?? null };
   };
 
   const signOut = async () => {
     await supabase?.auth.signOut();
+  };
+
+  const resetPassword: AuthContextValue["resetPassword"] = async (email) => {
+    if (!supabase) return { error: "Supabase não configurado." };
+    const { error } = await supabase.auth.resetPasswordForEmail(email, {
+      redirectTo: `${window.location.origin}/`,
+    });
+    return { error: error?.message ?? null };
   };
 
   const createTenant: AuthContextValue["createTenant"] = async (name) => {
@@ -87,6 +117,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         signUp,
         signOut,
         createTenant,
+        resetPassword,
       }}
     >
       {children}

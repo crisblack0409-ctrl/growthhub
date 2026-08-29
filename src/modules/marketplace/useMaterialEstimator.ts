@@ -13,9 +13,20 @@ import { useProducts, useAddToCart } from "@/lib/marketplaceQueries";
  * medido em produção.
  */
 
-export type ProductType = "tshirt_sport" | "polo" | "oversized";
+export type ProductType =
+  | "tshirt_sport"
+  | "polo"
+  | "oversized"
+  // ---- Modelos do Estúdio 3D (ProductStudio3D) ----
+  | "tshirt_dryfit"
+  | "oversized_streetwear"
+  | "hoodie"
+  | "jaqueta_corta_vento"
+  | "regata"
+  | "jogger"
+  | "bone";
 
-export type Size = "PP" | "P" | "M" | "G" | "GG" | "XG";
+export type Size = "PP" | "P" | "M" | "G" | "GG" | "XG" | "XGG";
 
 export interface SizeBreakdown {
   PP?: number;
@@ -24,6 +35,7 @@ export interface SizeBreakdown {
   G?: number;
   GG?: number;
   XG?: number;
+  XGG?: number;
 }
 
 export interface MaterialEstimatorInput {
@@ -46,6 +58,13 @@ const FABRIC_YIELD_PER_PIECE: Record<ProductType, number> = {
   tshirt_sport: 0.28,
   polo: 0.32,
   oversized: 0.35,
+  tshirt_dryfit: 0.27,
+  oversized_streetwear: 0.4,
+  hoodie: 0.65,
+  jaqueta_corta_vento: 0.55,
+  regata: 0.2,
+  jogger: 0.6,
+  bone: 0.08,
 };
 
 /**
@@ -59,15 +78,23 @@ const SIZE_YIELD_MULTIPLIER: Record<Size, number> = {
   G: 1.08,
   GG: 1.18,
   XG: 1.28,
+  XGG: 1.38,
 };
 
 /** Quantas peças um rolo/bobina de filme DTF ou papel sublimático cobre, em média. */
 const PIECES_PER_PRINT_ROLL = 40;
 
-const PRODUCT_TYPE_LABEL: Record<ProductType, string> = {
+export const PRODUCT_TYPE_LABEL: Record<ProductType, string> = {
   tshirt_sport: "Camiseta Esportiva",
   polo: "Polo",
   oversized: "Oversized",
+  tshirt_dryfit: "Camiseta Tradicional (Dry-Fit)",
+  oversized_streetwear: "Camiseta Oversized Streetwear",
+  hoodie: "Moletom Canguru (Hoodie)",
+  jaqueta_corta_vento: "Jaqueta Corta-Vento",
+  regata: "Regata de Treino",
+  jogger: "Calça Jogger / Moletom",
+  bone: "Boné (Trucker / Dad Hat)",
 };
 
 /**
