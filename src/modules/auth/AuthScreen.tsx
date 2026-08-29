@@ -39,7 +39,7 @@ export function AuthScreen() {
           <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary text-primary-foreground shadow-card">
             <Sparkles className="h-5 w-5" />
           </div>
-          <h1 className="text-lg font-semibold text-text">GrowthHub</h1>
+          <h1 className="text-lg font-semibold text-text">ConfexBrasil</h1>
           <p className="text-sm text-text-muted">
             {mode === "login" ? "Entre na sua conta para continuar" : "Crie sua conta gratuita"}
           </p>

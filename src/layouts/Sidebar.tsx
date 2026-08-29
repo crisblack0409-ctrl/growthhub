@@ -50,7 +50,7 @@ export function Sidebar() {
         </div>
         {!collapsed && (
           <span className="animate-fade-in truncate text-[15px] font-semibold text-text">
-            GrowthHub
+            ConfexBrasil
           </span>
         )}
       </div>
