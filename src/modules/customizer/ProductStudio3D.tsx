@@ -8,6 +8,7 @@ import { cn } from "@/lib/cn";
 import { MaterialsOrderModal } from "@/modules/marketplace/MaterialsOrderModal";
 import { PRODUCT_TYPE_LABEL, type ProductType, type SizeBreakdown } from "@/modules/marketplace/useMaterialEstimator";
 import { Garment3D, type DecalTransform, type PrintSpot } from "./Garment3D";
+import { isBackendConfigured, processLogoOnServer } from "@/lib/apiClient";
 
 /**
  * Estúdio Visual 3D de Peças & Mockups (referência: 3dmockups.app)
@@ -79,7 +80,9 @@ export function ProductStudio3D() {
   const [opacity, setOpacity] = useState(1);
   const [grade, setGrade] = useState<GradeItem[]>(SIZES.map((size) => ({ size, quantity: 0 })));
   const [materialsModalOpen, setMaterialsModalOpen] = useState(false);
+  const [isProcessingLogo, setIsProcessingLogo] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const canvasElRef = useRef<HTMLCanvasElement | null>(null);
 
   const decalTransform: DecalTransform = useMemo(
     () => ({ scaleMultiplier, rotationDeg, opacity }),
@@ -88,17 +91,54 @@ export function ProductStudio3D() {
 
   const handleUploadClick = () => fileInputRef.current?.click();
 
-  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
+    e.target.value = "";
     if (!file) return;
     if (!/image\/(png|svg\+xml|jpeg)/.test(file.type)) {
       toast.error("Envie um arquivo PNG, JPG ou SVG.");
       return;
     }
-    const url = URL.createObjectURL(file);
-    setLogoUrl(url);
-    toast.success("Estampa carregada! Ajuste a posição abaixo.");
-    e.target.value = "";
+
+    // Sem backend configurado (VITE_API_BASE_URL ausente): mantém o
+    // comportamento 100% client-side original — nunca bloqueia o usuário.
+    if (!isBackendConfigured() || file.type === "image/svg+xml") {
+      const url = URL.createObjectURL(file);
+      setLogoUrl(url);
+      toast.success("Estampa carregada! Ajuste a posição abaixo.");
+      return;
+    }
+
+    setIsProcessingLogo(true);
+    try {
+      const processedBlob = await processLogoOnServer(file, true);
+      const url = URL.createObjectURL(processedBlob);
+      setLogoUrl(url);
+      toast.success("Fundo removido automaticamente! Ajuste a posição abaixo.");
+    } catch (err) {
+      // Se o backend falhar (fora do ar, timeout etc.), cai pro upload local
+      // simples em vez de travar o fluxo do usuário.
+      const url = URL.createObjectURL(file);
+      setLogoUrl(url);
+      toast.warning(
+        (err as Error).message?.includes("Backend não configurado")
+          ? "Estampa carregada."
+          : "Não deu pra remover o fundo automaticamente, mas a estampa foi carregada."
+      );
+    } finally {
+      setIsProcessingLogo(false);
+    }
+  };
+
+  const getRenderSnapshots = (): { front?: string } => {
+    if (!canvasElRef.current) return {};
+    try {
+      return { front: canvasElRef.current.toDataURL("image/png").split(",")[1] };
+    } catch {
+      // toDataURL pode falhar (ex.: contexto perdido) — ficha técnica
+      // continua funcionando normalmente, só sem o render anexado.
+      return {};
+    }
   };
 
   const updateGradeQty = (size: (typeof SIZES)[number], quantity: number) => {
@@ -145,7 +185,14 @@ export function ProductStudio3D() {
         </div>
 
         <div className="relative h-[440px] overflow-hidden rounded-xl border border-border bg-[#0F1219]">
-          <Canvas shadows camera={{ position: [0, -0.1, 4.4], fov: 38 }}>
+          <Canvas
+            shadows
+            camera={{ position: [0, -0.1, 4.4], fov: 38 }}
+            gl={{ preserveDrawingBuffer: true }}
+            onCreated={(state) => {
+              canvasElRef.current = state.gl.domElement;
+            }}
+          >
             {/* Setup de luzes próprio (sem depender de HDR externo via CDN,
                 que pode falhar por rede e derrubar o Canvas inteiro). */}
             <ambientLight intensity={0.6} />
@@ -185,11 +232,19 @@ export function ProductStudio3D() {
           />
           <button
             onClick={handleUploadClick}
-            className="flex items-center gap-2 rounded-xl border border-border px-3 py-2 text-sm font-medium text-text transition-colors hover:bg-background"
+            disabled={isProcessingLogo}
+            className="flex items-center gap-2 rounded-xl border border-border px-3 py-2 text-sm font-medium text-text transition-colors hover:bg-background disabled:cursor-not-allowed disabled:opacity-60"
           >
-            <Upload className="h-4 w-4" />
-            {logoUrl ? "Trocar logo/estampa" : "Enviar logo/estampa (PNG/SVG)"}
+            {isProcessingLogo ? <Loader2 className="h-4 w-4 animate-spin" /> : <Upload className="h-4 w-4" />}
+            {isProcessingLogo
+              ? "Removendo fundo automaticamente..."
+              : logoUrl
+                ? "Trocar logo/estampa"
+                : "Enviar logo/estampa (PNG/SVG)"}
           </button>
+          {isBackendConfigured() && (
+            <span className="text-[11px] text-text-muted">Remoção de fundo automática ativada</span>
+          )}
         </div>
       </div>
 
@@ -310,6 +365,11 @@ export function ProductStudio3D() {
         open={materialsModalOpen}
         onClose={() => setMaterialsModalOpen(false)}
         input={{ productType, totalQuantity, sizeBreakdown }}
+        techpackContext={{
+          printSpot: logoUrl ? printSpot : null,
+          scaleMultiplier,
+          getRenderSnapshots,
+        }}
       />
     </motion.div>
   );

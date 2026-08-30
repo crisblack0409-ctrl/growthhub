@@ -1,13 +1,25 @@
-import { X, PackagePlus, Loader2 } from "lucide-react";
+import { useState } from "react";
+import { X, PackagePlus, Loader2, FileDown } from "lucide-react";
 import { toast } from "sonner";
 import { useNavigate } from "react-router-dom";
 import { useMaterialEstimator, type MaterialEstimatorInput } from "./useMaterialEstimator";
 import { cn } from "@/lib/cn";
+import { downloadTechpackPdf, isBackendConfigured, triggerBlobDownload, type PrintSpecPayload } from "@/lib/apiClient";
+
+interface TechpackContext {
+  /** Posição da estampa escolhida no Estúdio 3D, ou `null` se nenhum logo foi carregado. */
+  printSpot: PrintSpecPayload["spot"] | null;
+  scaleMultiplier: number;
+  /** Captura o canvas 3D atual em base64 (PNG), sob demanda — evita recomputar a cada render. */
+  getRenderSnapshots: () => { front?: string };
+}
 
 interface MaterialsOrderModalProps {
   open: boolean;
   onClose: () => void;
   input: MaterialEstimatorInput;
+  /** Opcional: quando presente, habilita o botão "Baixar Ficha Técnica (PDF)". */
+  techpackContext?: TechpackContext;
 }
 
 /**
@@ -17,10 +29,11 @@ interface MaterialsOrderModalProps {
  * `useMaterialEstimator` e permite adicionar tudo ao carrinho do
  * Marketplace de Insumos com um clique.
  */
-export function MaterialsOrderModal({ open, onClose, input }: MaterialsOrderModalProps) {
+export function MaterialsOrderModal({ open, onClose, input, techpackContext }: MaterialsOrderModalProps) {
   const { requirements, unmatchedCount, addMaterialsToCart, isLoadingCatalog, isAdding } =
     useMaterialEstimator(input);
   const navigate = useNavigate();
+  const [isGeneratingPdf, setIsGeneratingPdf] = useState(false);
 
   if (!open) return null;
 
@@ -32,6 +45,28 @@ export function MaterialsOrderModal({ open, onClose, input }: MaterialsOrderModa
         navigate("/suprimentos");
       })
       .catch((err: Error) => toast.error(err.message || "Não foi possível adicionar os insumos ao carrinho."));
+  };
+
+  const handleDownloadTechpack = async () => {
+    setIsGeneratingPdf(true);
+    try {
+      const snapshots = techpackContext?.getRenderSnapshots?.() ?? {};
+      const printSpot = techpackContext?.printSpot;
+      const blob = await downloadTechpackPdf({
+        product_type: input.productType,
+        size_breakdown: { ...input.sizeBreakdown } as Record<string, number>,
+        print_spec: printSpot
+          ? { spot: printSpot, scale_multiplier: techpackContext?.scaleMultiplier ?? 1 }
+          : null,
+        front_render_base64: snapshots.front,
+      });
+      triggerBlobDownload(blob, `ficha-tecnica-${input.productType}.pdf`);
+      toast.success("Ficha técnica gerada!");
+    } catch (err) {
+      toast.error((err as Error).message || "Não foi possível gerar a ficha técnica agora.");
+    } finally {
+      setIsGeneratingPdf(false);
+    }
   };
 
   return (
@@ -97,11 +132,25 @@ export function MaterialsOrderModal({ open, onClose, input }: MaterialsOrderModa
           </p>
         )}
 
+        {isBackendConfigured() && techpackContext && (
+          <button
+            onClick={handleDownloadTechpack}
+            disabled={isGeneratingPdf}
+            className={cn(
+              "mt-3 flex w-full items-center justify-center gap-2 rounded-xl border border-border px-4 py-2.5 text-sm font-medium text-text transition-colors hover:bg-background",
+              isGeneratingPdf && "opacity-60"
+            )}
+          >
+            {isGeneratingPdf ? <Loader2 className="h-4 w-4 animate-spin" /> : <FileDown className="h-4 w-4" />}
+            Baixar Ficha Técnica (PDF)
+          </button>
+        )}
+
         <button
           onClick={handleAddAll}
           disabled={isAdding || isLoadingCatalog}
           className={cn(
-            "mt-4 flex w-full items-center justify-center gap-2 rounded-xl bg-success px-4 py-3 text-sm font-semibold text-success-foreground shadow-card transition-shadow hover:shadow-card-hover",
+            "mt-3 flex w-full items-center justify-center gap-2 rounded-xl bg-success px-4 py-3 text-sm font-semibold text-success-foreground shadow-card transition-shadow hover:shadow-card-hover",
             (isAdding || isLoadingCatalog) && "opacity-60"
           )}
         >
