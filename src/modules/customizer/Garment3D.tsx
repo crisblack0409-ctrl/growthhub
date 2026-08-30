@@ -23,7 +23,8 @@ interface GarmentProps {
 /** Malhas com acabamento fosco (algodão / moletom) vs. brilho suave (dry-fit / poliamida). */
 const FABRIC_ROUGHNESS: Record<ProductType, { roughness: number; metalness: number }> = {
   tshirt_sport: { roughness: 0.45, metalness: 0.04 },
-  polo: { roughness: 0.55, metalness: 0.03 },
+  // Piquet de algodão: fosco, textura mais "seca" que o dry-fit.
+  polo: { roughness: 0.7, metalness: 0.02 },
   oversized: { roughness: 0.85, metalness: 0 },
   tshirt_dryfit: { roughness: 0.32, metalness: 0.06 },
   oversized_streetwear: { roughness: 0.88, metalness: 0 },
@@ -84,6 +85,8 @@ export function Garment3D({ productType, color, logoUrl, printSpot, decalTransfo
   ) : null;
 
   switch (productType) {
+    case "polo":
+      return <PoloMesh materialProps={materialProps} decal={decalNode} />;
     case "hoodie":
       return <HoodieMesh materialProps={materialProps} decal={decalNode} />;
     case "jaqueta_corta_vento":
@@ -137,6 +140,44 @@ function TshirtMesh({ materialProps, decal, oversized = false }: MeshProps & { o
       <mesh position={[0, 0.98, 0.15]} rotation={[Math.PI / 2, 0, 0]}>
         <torusGeometry args={[0.28, 0.06, 12, 24, Math.PI]} />
         <meshStandardMaterial {...materialProps} />
+      </mesh>
+    </group>
+  );
+}
+
+function PoloMesh({ materialProps, decal }: MeshProps) {
+  return (
+    <group>
+      <RoundedBox args={[1.55, 1.95, 0.44]} radius={0.15} smoothness={4} castShadow>
+        <meshStandardMaterial {...materialProps} />
+        {decal}
+      </RoundedBox>
+      <Sleeves materialProps={materialProps} />
+      {/* Gola polo — duas abas planas formando um V */}
+      <mesh position={[-0.13, 0.98, 0.18]} rotation={[0.25, 0, -0.5]}>
+        <boxGeometry args={[0.32, 0.16, 0.02]} />
+        <meshStandardMaterial {...materialProps} />
+      </mesh>
+      <mesh position={[0.13, 0.98, 0.18]} rotation={[0.25, 0, 0.5]}>
+        <boxGeometry args={[0.32, 0.16, 0.02]} />
+        <meshStandardMaterial {...materialProps} />
+      </mesh>
+      {/* Platina de botões */}
+      <mesh position={[0, 0.72, 0.23]}>
+        <boxGeometry args={[0.1, 0.32, 0.02]} />
+        <meshStandardMaterial {...materialProps} />
+      </mesh>
+      <mesh position={[0, 0.82, 0.25]}>
+        <sphereGeometry args={[0.025, 10, 10]} />
+        <meshStandardMaterial color="#E2E8F0" roughness={0.4} />
+      </mesh>
+      <mesh position={[0, 0.7, 0.25]}>
+        <sphereGeometry args={[0.025, 10, 10]} />
+        <meshStandardMaterial color="#E2E8F0" roughness={0.4} />
+      </mesh>
+      <mesh position={[0, 0.58, 0.25]}>
+        <sphereGeometry args={[0.025, 10, 10]} />
+        <meshStandardMaterial color="#E2E8F0" roughness={0.4} />
       </mesh>
     </group>
   );

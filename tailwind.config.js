@@ -82,9 +82,19 @@ export default {
           from: { opacity: 0, transform: "translateY(4px)" },
           to: { opacity: 1, transform: "translateY(0)" },
         },
+        "glow-pulse": {
+          "0%, 100%": { boxShadow: `0 0 20px ${BRAND_ORANGE_GLOW}` },
+          "50%": { boxShadow: "0 0 38px rgba(255, 107, 0, 0.45)" },
+        },
+        "drift": {
+          "0%": { transform: "translate3d(0, 0, 0)" },
+          "100%": { transform: "translate3d(-120px, -120px, 0)" },
+        },
       },
       animation: {
         "fade-in": "fade-in 0.18s ease-out",
+        "glow-pulse": "glow-pulse 2.6s ease-in-out infinite",
+        "drift-slow": "drift 22s linear infinite",
       },
     },
   },

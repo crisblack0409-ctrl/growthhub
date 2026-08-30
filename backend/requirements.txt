@@ -1,0 +1,12 @@
+# Backend Python (FastAPI) — Motor Inteligente da Confecção
+# ConfexBrasil — processamento de imagem, cálculo de insumos e ficha técnica.
+
+fastapi>=0.110,<1.0
+uvicorn[standard]>=0.29,<1.0
+pillow>=10.3,<11.0
+rembg>=2.0.56,<3.0
+reportlab>=4.2,<5.0
+python-multipart>=0.0.9,<1.0
+supabase>=2.4,<3.0
+httpx>=0.27,<1.0
+pydantic>=2.6,<3.0

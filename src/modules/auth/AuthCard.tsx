@@ -1,14 +1,22 @@
 import { useState, type FormEvent } from "react";
 import * as Tabs from "@radix-ui/react-tabs";
-import { Sparkles, Loader2, Gift, ArrowLeft } from "lucide-react";
+import { motion } from "framer-motion";
+import { Sparkles, Loader2, Gift, ArrowLeft, Boxes, Zap, ShieldCheck } from "lucide-react";
 import { toast } from "sonner";
 import { useAuth } from "@/lib/AuthProvider";
 import { cn } from "@/lib/cn";
+import { HeroBackground } from "./HeroBackground";
+
+const HERO_BULLETS = [
+  { icon: Boxes, label: "Estúdio 3D de mockups em tempo real" },
+  { icon: Zap, label: "Ficha técnica e insumos calculados na hora" },
+  { icon: ShieldCheck, label: "Desconto automático pra assinante em toda compra" },
+];
 
 const BUSINESS_PROFILES = [
   "Uniformes Esportivos",
-  "Moda / Streetwear",
   "Corporativo",
+  "Marca Própria",
   "Costura / Ateliê",
 ] as const;
 
@@ -34,9 +42,57 @@ export function AuthCard() {
   const [forgotPasswordMode, setForgotPasswordMode] = useState(false);
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-background px-4">
-      <div className="w-full max-w-sm rounded-2xl border border-border bg-surface p-8 shadow-card">
-        <div className="mb-6 flex flex-col items-center gap-2 text-center">
+    <div className="grid min-h-screen bg-background lg:grid-cols-2">
+      {/* Painel Hero — some em telas pequenas, é onde mora a identidade "agência" */}
+      <div className="relative hidden overflow-hidden lg:flex lg:flex-col lg:justify-center lg:px-16">
+        <HeroBackground />
+
+        <motion.div
+          initial={{ opacity: 0, y: 16 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.5, ease: "easeOut" }}
+          className="relative z-10 max-w-md"
+        >
+          <div className="mb-6 flex h-11 w-11 items-center justify-center rounded-xl bg-primary text-primary-foreground shadow-glow">
+            <Sparkles className="h-5 w-5" />
+          </div>
+
+          <h1 className="bg-gradient-to-b from-pure to-pure/70 bg-clip-text text-4xl font-bold leading-tight text-transparent">
+            Software + insumos pra quem fabrica de verdade.
+          </h1>
+          <p className="mt-4 text-base text-text-muted">
+            Cliente aprova a arte na tela, você produz sem erro — e sua confecção compra
+            malha, DTF e sublimação com desconto de assinante direto na plataforma.
+          </p>
+
+          <ul className="mt-8 flex flex-col gap-3">
+            {HERO_BULLETS.map(({ icon: Icon, label }, i) => (
+              <motion.li
+                key={label}
+                initial={{ opacity: 0, x: -12 }}
+                animate={{ opacity: 1, x: 0 }}
+                transition={{ duration: 0.4, delay: 0.15 + i * 0.1, ease: "easeOut" }}
+                className="flex items-center gap-3 text-sm text-text-muted"
+              >
+                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-brand-orange/30 bg-brand-orange/10 text-primary">
+                  <Icon className="h-4 w-4" />
+                </span>
+                {label}
+              </motion.li>
+            ))}
+          </ul>
+        </motion.div>
+      </div>
+
+      {/* Painel do formulário */}
+      <div className="flex items-center justify-center px-4 py-12">
+      <motion.div
+        initial={{ opacity: 0, y: 16 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.4, ease: "easeOut" }}
+        className="w-full max-w-sm rounded-2xl border border-border bg-surface p-8 shadow-card"
+      >
+        <div className="mb-6 flex flex-col items-center gap-2 text-center lg:hidden">
           <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary text-primary-foreground shadow-card">
             <Sparkles className="h-5 w-5" />
           </div>
@@ -81,6 +137,7 @@ export function AuthCard() {
             </Tabs.Content>
           </Tabs.Root>
         )}
+      </motion.div>
       </div>
     </div>
   );
@@ -312,4 +369,4 @@ const inputClass =
   "w-full rounded-xl border border-border bg-background px-3 py-2 text-sm text-text focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20";
 
 const primaryButtonClass =
-  "flex items-center justify-center gap-2 rounded-xl bg-primary px-4 py-2.5 text-sm font-semibold text-primary-foreground shadow-glow transition-shadow hover:shadow-glow-hover disabled:opacity-60 disabled:shadow-none";
+  "flex items-center justify-center gap-2 rounded-xl bg-primary px-4 py-2.5 text-sm font-semibold text-primary-foreground transition-shadow hover:shadow-glow-hover disabled:opacity-60 disabled:shadow-none disabled:animate-none animate-glow-pulse";

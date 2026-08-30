@@ -86,7 +86,7 @@ const PIECES_PER_PRINT_ROLL = 40;
 
 export const PRODUCT_TYPE_LABEL: Record<ProductType, string> = {
   tshirt_sport: "Camiseta Esportiva",
-  polo: "Polo",
+  polo: "Camisa Polo Corporativa (Piquet)",
   oversized: "Oversized",
   tshirt_dryfit: "Camiseta Tradicional (Dry-Fit)",
   oversized_streetwear: "Camiseta Oversized Streetwear",

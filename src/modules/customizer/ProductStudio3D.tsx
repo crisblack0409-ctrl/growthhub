@@ -1,6 +1,7 @@
 import { Suspense, useMemo, useRef, useState } from "react";
 import { Canvas } from "@react-three/fiber";
 import { OrbitControls, ContactShadows, Html } from "@react-three/drei";
+import { motion } from "framer-motion";
 import { Upload, Loader2, PackagePlus, RotateCw, Palette, Shirt } from "lucide-react";
 import { toast } from "sonner";
 import { cn } from "@/lib/cn";
@@ -24,6 +25,7 @@ import { Garment3D, type DecalTransform, type PrintSpot } from "./Garment3D";
 const MODELS: { id: ProductType; label: string }[] = [
   { id: "tshirt_dryfit", label: PRODUCT_TYPE_LABEL.tshirt_dryfit },
   { id: "oversized_streetwear", label: PRODUCT_TYPE_LABEL.oversized_streetwear },
+  { id: "polo", label: PRODUCT_TYPE_LABEL.polo },
   { id: "hoodie", label: PRODUCT_TYPE_LABEL.hoodie },
   { id: "jaqueta_corta_vento", label: PRODUCT_TYPE_LABEL.jaqueta_corta_vento },
   { id: "regata", label: PRODUCT_TYPE_LABEL.regata },
@@ -115,7 +117,12 @@ export function ProductStudio3D() {
   );
 
   return (
-    <div className="grid grid-cols-1 gap-6 lg:grid-cols-[1fr_360px]">
+    <motion.div
+      initial={{ opacity: 0, y: 12 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.35, ease: "easeOut" }}
+      className="grid grid-cols-1 gap-6 lg:grid-cols-[1fr_360px]"
+    >
       {/* Canvas 3D */}
       <div className="flex flex-col gap-4 rounded-2xl border border-border bg-surface p-4 shadow-card">
         {/* Seletor de modelos */}
@@ -289,7 +296,10 @@ export function ProductStudio3D() {
         <button
           onClick={() => setMaterialsModalOpen(true)}
           disabled={totalQuantity === 0}
-          className="flex items-center justify-center gap-2 rounded-xl bg-primary px-4 py-3 text-sm font-semibold text-primary-foreground shadow-glow transition-shadow hover:shadow-glow-hover disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:shadow-none"
+          className={cn(
+            "flex items-center justify-center gap-2 rounded-xl bg-primary px-4 py-3 text-sm font-semibold text-primary-foreground transition-shadow hover:shadow-glow-hover disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:shadow-none disabled:animate-none",
+            totalQuantity > 0 && "animate-glow-pulse"
+          )}
         >
           <PackagePlus className="h-4 w-4" />
           ⚡ Gerar Ficha Técnica & Comprar Insumos Deste Lote
@@ -301,7 +311,7 @@ export function ProductStudio3D() {
         onClose={() => setMaterialsModalOpen(false)}
         input={{ productType, totalQuantity, sizeBreakdown }}
       />
-    </div>
+    </motion.div>
   );
 }
 
